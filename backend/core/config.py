@@ -19,9 +19,12 @@ APP_TITLE='ATS RESUME ANALYZER API'
 APP_VERSION='1.0.0'
 APP_DESCRIPTION='analyse resumes against job description using nlp + ml'
 
+# Browsers send the Origin header WITHOUT a trailing slash, so entries must not end in '/'.
+# Extra origins can be added with a comma-separated ALLOWED_ORIGINS env var.
 ALLOWED_ORIGINS = [
-    'https://appapppy-ktwxupi73vqhjzweksze9d.streamlit.app/'
-]  
+    'https://appapppy-ktwxupi73vqhjzweksze9d.streamlit.app',
+    'http://localhost:8501',
+] + [o.strip().rstrip('/') for o in os.getenv('ALLOWED_ORIGINS', '').split(',') if o.strip()]
 
 #file 
 MAX_FILE_SIZE_MB=5
@@ -37,7 +40,7 @@ SUPPORTED_MIME_TYPES = {
 SUPPORTED_EXTENSIONS = {'.pdf', '.doc', '.docx'}
 
 SPACY_MODEL_PRIMARY="en_core_web_md" #better accuracy
-SPACY_MODEL_SECONDARY='"en_core_web_sm' 
+SPACY_MODEL_SECONDARY='en_core_web_sm'
 SENTENCE_TRANSFORMER_MODEL = os.getenv("SENTENCE_TRANSFORMER_MODEL", "all-MiniLM-L6-v2")
 
 # Score component weights — this is business logic treated as config
@@ -53,4 +56,4 @@ SUPABASE_URL       = os.getenv('SUPABASE_URL', '')
 SUPABASE_KEY       = os.getenv('SUPABASE_KEY', '')          # service_role — DB writes (bypasses RLS)
 SUPABASE_ANON_KEY  = os.getenv('SUPABASE_ANON_KEY', '')     # public anon — frontend auth calls
 SUPABASE_JWT_SECRET= os.getenv('SUPABASE_JWT_SECRET', '')   # used by backend to verify access tokens
-GROQ_API_KEY       = os.getenv('GROQ_API_KEY', '')
+GROQ_API_KEY       = os.getenv('GROQ_API_KEY', '')

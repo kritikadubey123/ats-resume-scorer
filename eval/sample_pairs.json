@@ -1,0 +1,73 @@
+{
+  "_note": "ILLUSTRATIVE STARTER SET (hand-written, 4 JDs, hard negatives from other tech areas). Only for testing the script - replace/extend with your own real resume-JD pairs before quoting any result.",
+  "groups": [
+    {
+      "jd": "Backend intern: build REST APIs in Python with FastAPI, design SQL tables and queries, write tests, containerise services with Docker.",
+      "resumes": [
+        {
+          "text": "Built a REST API with FastAPI and SQLAlchemy, designed Product and Order tables, wrote pytest tests, packaged the service with Docker.",
+          "relevant": true
+        },
+        {
+          "text": "Developed web services in Python using a modern async framework, modelled relational schemas and wrote unit tests; shipped via containers.",
+          "relevant": true
+        },
+        {
+          "text": "Built React and TypeScript interfaces with Tailwind CSS, focused on responsive layouts and accessibility; no backend experience.",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "jd": "ML intern: train and evaluate classification models with scikit-learn, work with embeddings and semantic search, use pandas and NumPy.",
+      "resumes": [
+        {
+          "text": "Trained a RandomForest classifier with scikit-learn, evaluated with cross-validated F1, used pandas and NumPy for feature preparation.",
+          "relevant": true
+        },
+        {
+          "text": "Built a semantic similarity matcher using sentence embeddings and cosine similarity to rank documents against a query.",
+          "relevant": true
+        },
+        {
+          "text": "Created responsive web pages with React and CSS animations, handled client-side routing and form validation.",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "jd": "Frontend developer: build responsive interfaces with React and TypeScript, integrate with REST APIs, use Tailwind CSS.",
+      "resumes": [
+        {
+          "text": "Created a React and TypeScript dashboard styled with Tailwind CSS that consumes a REST backend.",
+          "relevant": true
+        },
+        {
+          "text": "Built single-page web interfaces using a component-based JavaScript library and utility-first CSS, calling JSON APIs.",
+          "relevant": true
+        },
+        {
+          "text": "Built a FastAPI service with SQL tables and Docker packaging, exposed REST endpoints and wrote pytest tests.",
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "jd": "Data analyst: write SQL queries, build dashboards, analyse trends and present insights to stakeholders.",
+      "resumes": [
+        {
+          "text": "Wrote complex SQL queries over sales tables, built dashboards and presented trend analysis to the business team.",
+          "relevant": true
+        },
+        {
+          "text": "Analysed customer data with joins and aggregations, visualised weekly metrics and reported findings to managers.",
+          "relevant": true
+        },
+        {
+          "text": "Trained a scikit-learn classifier on tabular data and tuned hyperparameters with cross-validation.",
+          "relevant": false
+        }
+      ]
+    }
+  ]
+}

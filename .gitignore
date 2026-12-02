@@ -1,7 +1,17 @@
-.DS_Store
+# Secrets: never commit these (keep the .env.example template)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
 
+# Python
 __pycache__/
-
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Datasets
 *.csv
@@ -12,3 +22,9 @@ __pycache__/
 # ML models
 *.safetensors
 *.pkl
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

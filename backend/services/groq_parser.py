@@ -1,7 +1,8 @@
 import os
+import re
 import json 
 import logging
-from typing import Dict
+from typing import Callable, Dict
 
 from groq import Groq
 
@@ -9,6 +10,11 @@ logger=logging.getLogger('ats_resume_scorer')
 
 
 GROQ_MODEL = "openai/gpt-oss-120b"
+
+# Resumes/JDs longer than this are cut before being sent, so one huge upload
+# cannot exceed the model's context window or run up the bill.
+MAX_INPUT_CHARS = 30_000
+GROQ_TIMEOUT_SECONDS = 60
 
 _client=None
 
@@ -19,7 +25,7 @@ def _get_client()->Groq:
 
         if not api_key:
             raise ValueError("GROQ_API_KEY environment variable not set")
-        _client=Groq(api_key=api_key)
+        _client=Groq(api_key=api_key, timeout=GROQ_TIMEOUT_SECONDS)
     return _client
 
 RESUME_SYSTEM_PROMPT = (
@@ -90,11 +96,13 @@ def _call_groq(client:Groq, system_prompt:str, user_prompt:str)->str:
     return response.choices[0].message.content.strip()
 
 def _try_parse_json(text: str) -> dict | None:
+    """Parse the model's reply into a dict, or return None if it is not a JSON object.
 
-    # Strip markdown code fences if present
-    cleaned = text.strip()
+    Handles the three shapes models actually return: bare JSON, JSON inside a
+    ```json code fence, and JSON surrounded by chatty text.
+    """
+    cleaned = (text or "").strip()
     if cleaned.startswith("```"):
-
         # Remove opening fence (```json or ```)
         first_newline = cleaned.index("\n") if "\n" in cleaned else len(cleaned)
         cleaned = cleaned[first_newline + 1:]
@@ -103,36 +111,53 @@ def _try_parse_json(text: str) -> dict | None:
             cleaned = cleaned[:-3]
         cleaned = cleaned.strip()
 
-    try:
-        return json.loads(cleaned)
-    except json.JSONDecodeError:
-        return None
-    
-def parse_resume(raw_text: str)->Dict:
+    candidates = [cleaned]
+    match = re.search(r"\{.*\}", cleaned, re.DOTALL)  # outermost {...} in chatty replies
+    if match:
+        candidates.append(match.group(0))
 
-    client=_get_client()
-    prompt=RESUME_USER_PROMPT.format(raw_text=raw_text)
-    raw_response=_call_groq(client, RESUME_SYSTEM_PROMPT, prompt)
-    result=_try_parse_json(raw_response)
+    for candidate in candidates:
+        try:
+            parsed = json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):   # a bare list/number is valid JSON but useless here
+            return parsed
+    return None
 
-    if result is None:
-        return _validate_resume_result(result)
-    
 
-    logger.warning("Groq resume parse: first attempt returned invalid JSON, retrying...")
+def _ask_for_json(
+    system_prompt: str,
+    prompt: str,
+    validator: Callable[[dict], dict],
+) -> Dict:
+    """Call the LLM; if the reply is not valid JSON, retry once with a stricter instruction."""
+    client = _get_client()
+
+    raw_response = _call_groq(client, system_prompt, prompt)
+    result = _try_parse_json(raw_response)
+    if result is not None:
+        return validator(result)
+
+    logger.warning("Groq returned invalid JSON on the first attempt, retrying once...")
     strict_prompt = (
         "Your previous response was not valid JSON. "
         "Return ONLY the raw JSON object, no markdown, no explanation, no code fences.\n\n"
         + prompt
     )
-    raw_response = _call_groq(client, RESUME_SYSTEM_PROMPT, strict_prompt)
+    raw_response = _call_groq(client, system_prompt, strict_prompt)
     result = _try_parse_json(raw_response)
     if result is not None:
-        return _validate_resume_result(result)
+        return validator(result)
 
     raise ValueError(
         f"Groq returned unparseable response after retry. Raw response:\n{raw_response[:500]}"
     )
+
+
+def parse_resume(raw_text: str)->Dict:
+    prompt = RESUME_USER_PROMPT.format(raw_text=raw_text[:MAX_INPUT_CHARS])
+    return _ask_for_json(RESUME_SYSTEM_PROMPT, prompt, _validate_resume_result)
     
 JD_SYSTEM_PROMPT = (
     "You are a job description parser. Extract information and "
@@ -161,28 +186,8 @@ Job Description Text:
 {raw_text}"""
 
 def parse_job_description(raw_text: str) -> Dict:
-    client = _get_client()
-    prompt = JD_USER_PROMPT.format(raw_text=raw_text)
-
-    raw_response = _call_groq(client, JD_SYSTEM_PROMPT, prompt)
-    result = _try_parse_json(raw_response)
-    if result is not None:
-        return _validate_jd_result(result)
-
-    logger.warning("Groq JD parse: first attempt returned invalid JSON, retrying...")
-    strict_prompt = (
-        "Your previous response was not valid JSON. "
-        "Return ONLY the raw JSON object, no markdown, no explanation, no code fences.\n\n"
-        + prompt
-    )
-    raw_response = _call_groq(client, JD_SYSTEM_PROMPT, strict_prompt)
-    result = _try_parse_json(raw_response)
-    if result is not None:
-        return _validate_jd_result(result)
-
-    raise ValueError(
-        f"Groq returned unparseable response after retry. Raw response:\n{raw_response[:500]}"
-    )
+    prompt = JD_USER_PROMPT.format(raw_text=raw_text[:MAX_INPUT_CHARS])
+    return _ask_for_json(JD_SYSTEM_PROMPT, prompt, _validate_jd_result)
 
 #it will make sure, that the parse json has all the valid fields we expect
 def _validate_jd_result(result: dict) -> dict:
@@ -256,4 +261,4 @@ def _validate_resume_result(result: dict) -> dict:
         proj.setdefault("description", "")
         proj.setdefault("technologies", [])
 
-    return result
+    return result

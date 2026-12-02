@@ -63,8 +63,8 @@ app.include_router(router)
 @app.get('/')
 async def root():
     return {
-        'name':      'ATS Resume Analyzer API',
-        'version':   '2.0.0',
+        'name':      APP_TITLE,
+        'version':   APP_VERSION,
         'endpoints': {
             'POST   /api/v1/analyze-resume': 'Analyze a resume',
             'GET    /api/v1/history':        'Get user history',
@@ -81,4 +81,4 @@ if __name__=='__main__':
         host    = '0.0.0.0',
         port    = 8000,
         reload  = True,    # Auto-restart on code changes (dev only)
-    )
+    )

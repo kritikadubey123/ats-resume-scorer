@@ -2,6 +2,7 @@ import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from backend.api.auth import get_current_user
 from backend.models.schemas import AnalysisResponse, ComponentScores, JDComparison, SkillValidationDetails
@@ -44,7 +45,9 @@ async def analyze_resume(
             parse_resume_file,
         )
 
-        resume_text, _metadata = parse_resume_file(file_bytes, filename)
+        # PDF parsing is CPU-bound and synchronous; run it in a worker thread so one
+        # upload doesn't freeze every other request on the event loop.
+        resume_text, _metadata = await run_in_threadpool(parse_resume_file, file_bytes, filename)
         logger.info(f"Parsed '{filename}': {len(resume_text)} chars extracted")
 
     except Exception as exc:
@@ -58,11 +61,13 @@ async def analyze_resume(
     try:
         from backend.services.resume_analyzer import analyze_full_resume
         
-        result = analyze_full_resume(
+        # Embeddings + two blocking Groq calls: also keep these off the event loop.
+        result = await run_in_threadpool(
+            analyze_full_resume,
             resume_text=resume_text,
             nlp=nlp,
             embedder=embedder,
-            job_description=job_description
+            job_description=job_description,
         )
     except Exception as exc:
         logger.error(f'Full analysis pipeline failed: {exc}')
@@ -215,4 +220,4 @@ async def generate_history_pdf(
         )
     except Exception as e:
         logger.error(f'Failed to generate PDF for history: {e}')
-        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {e}")

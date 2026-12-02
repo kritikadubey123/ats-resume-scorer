@@ -3,11 +3,6 @@ import numpy as np
 import spacy
 from sentence_transformers import SentenceTransformer
 
-from typing import List, Dict
-import numpy as np
-import spacy
-from sentence_transformers import SentenceTransformer
-
 from backend.utils.matching import fuzzy_match_keywords, normalize_skill
 from rapidfuzz import fuzz
 
@@ -18,9 +13,12 @@ def calculate_semantic_similarity(
     resume_emb = embedder.encode(resume_text[:5000], convert_to_tensor=False)
     jd_emb     = embedder.encode(jd_text[:5000], convert_to_tensor=False)
 
-    similarity = np.dot(resume_emb, jd_emb) / (
-        np.linalg.norm(resume_emb) * np.linalg.norm(jd_emb)
-    )
+    # A zero vector (e.g. empty text) would make this 0/0 = NaN, and NaN survives
+    # np.clip and would then poison the final score, so treat it as "no similarity".
+    denom = np.linalg.norm(resume_emb) * np.linalg.norm(jd_emb)
+    if denom == 0:
+        return 0.0
+    similarity = np.dot(resume_emb, jd_emb) / denom
     return float(np.clip(similarity, 0.0, 1.0))
 
 
@@ -112,4 +110,4 @@ def compare_resume_with_jd(
         'matched_keywords':    matched_keywords,
         'missing_keywords':    missing_keywords,
         'skills_gap':          skills_gap,
-    }
+    }

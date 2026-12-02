@@ -1,33 +1,50 @@
 # ATS Resume Scorer
 
-A web app that scores how well a resume matches a job description and returns actionable feedback. Built with FastAPI + Streamlit, using spaCy and Sentence Transformers for NLP and the Groq API for LLM-generated suggestions.
+A web app that scores how well a resume matches a job description and returns actionable feedback. Built with FastAPI + Streamlit; spaCy, RapidFuzz and Sentence-Transformers for matching, and the Groq API (`openai/gpt-oss-120b`) to extract structured data from resumes and job descriptions.
 
 ## What it does
 
-1. Upload a resume (PDF / DOC / DOCX) and paste a job description.
-2. The backend parses the resume, extracts skills and experience, and compares them to the JD using semantic similarity.
-3. You get an ATS score, a breakdown by category (formatting, keywords, content, skill validation, ATS compatibility), and LLM-written suggestions for what to improve.
-4. Past analyses are saved to your account so you can revisit them.
+1. Upload a resume (PDF / DOCX) and optionally paste a job description.
+2. The backend extracts the text, and an LLM (gpt-oss-120b via Groq) turns it into structured JSON: skills, experience, projects, education.
+3. It scores the resume across five components and, if a JD is given, compares the two.
+4. You get an overall ATS score, a per-component breakdown, matched/missing keywords and rule-based feedback.
+5. Analyses are saved per user (Supabase) so you can revisit them, and any report can be exported as a PDF.
+
+## How the score works
+
+| Component | Max points |
+|---|---|
+| Formatting / structure | 20 |
+| Keywords | 25 |
+| Content quality (action verbs, quantified results) | 25 |
+| Skill validation (skills backed by a project or job) | 15 |
+| ATS compatibility | 15 |
+
+The components are combined as 40% skills + keywords, 30% content, 15% formatting, 15% ATS compatibility, with penalties when many JD keywords are missing.
+
+**JD match** = 60% keyword overlap (alias normalisation + RapidFuzz fuzzy matching) + 40% semantic similarity (cosine similarity of `all-MiniLM-L6-v2` embeddings).
 
 ## Tech stack
 
 - **Frontend:** Streamlit
 - **Backend:** FastAPI (Python)
-- **NLP:** spaCy (`en_core_web_md`), Sentence Transformers (`all-MiniLM-L6-v2`)
-- **LLM:** Groq API (Llama 3)
-- **Auth + Database:** Supabase (email/password and Google OAuth)
+- **NLP:** spaCy (`en_core_web_md`), Sentence-Transformers (`all-MiniLM-L6-v2`), RapidFuzz
+- **LLM:** Groq API, model `openai/gpt-oss-120b` (structured extraction)
+- **Auth + database:** Supabase (JWT-verified requests, REST API)
 - **PDF report export:** WeasyPrint + Jinja2
+- **Tests:** pytest (LLM, embeddings and database are mocked, so the suite runs offline)
 
 ## Project structure
 
 ```
 ATS_SCORER/
-├── backend/              FastAPI app, NLP services, API routes
-├── frontend/             Streamlit app, views, components
-├── jupyter notebooks/    Research and dataset prep (not used at runtime)
-├── ml model/             Exported ML artifacts
-├── requirements.txt      Combined backend + frontend dependencies
-└── .env.example          Template for environment variables
+├── backend/         FastAPI app: routes, auth, scoring/matching services
+├── frontend/        Streamlit app
+├── tests/           pytest suite
+├── eval/            Offline TF-IDF vs. embedding comparison script
+├── requirements.txt
+├── requirements-dev.txt
+└── .env.example     Template for environment variables
 ```
 
 ## Setup
@@ -35,8 +52,8 @@ ATS_SCORER/
 ### 1. Clone and create a virtual environment
 
 ```bash
-git clone <repo-url>
-cd ATS_SCORER
+git clone https://github.com/kritikadubey123/ats-resume-scorer.git
+cd ats-resume-scorer
 python -m venv venv
 source venv/bin/activate         # Windows: venv\Scripts\activate
 ```
@@ -60,33 +77,28 @@ sudo apt install -y libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libffi-dev
 
 ### 3. Configure environment variables
 
-Copy the template and fill in your keys:
-
 ```bash
-cp .env.example .env
+cp .env.example .env      # Windows: copy .env.example .env
 ```
 
-You need:
+Fill in `.env`:
 
-- A **Supabase** project — grab `SUPABASE_URL`, `SUPABASE_KEY` (service role), and `SUPABASE_ANON_KEY` from Project Settings → API.
-- A **Groq** API key from [console.groq.com](https://console.groq.com).
-- (Optional) Google OAuth set up in the Supabase dashboard if you want Google sign-in.
+- **Supabase:** `SUPABASE_URL`, `SUPABASE_KEY` (service role), `SUPABASE_ANON_KEY` and `SUPABASE_JWT_SECRET` from Project Settings → API.
+- **Groq:** `GROQ_API_KEY` from [console.groq.com](https://console.groq.com).
 
-The Streamlit frontend also reads Supabase config from `frontend/.streamlit/secrets.toml`. Copy `secrets.toml.example` to `secrets.toml` and fill it in.
+`.env` is git-ignored. Never commit real keys.
 
 ### 4. Run the backend
-
-From the project root:
 
 ```bash
 uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The API is now at `http://localhost:8000`.
+The API is at `http://localhost:8000` (interactive docs at `/docs`).
 
 ### 5. Run the frontend
 
-In a new terminal (with the venv activated):
+In a new terminal with the venv activated:
 
 ```bash
 streamlit run frontend/streamlit_app.py
@@ -94,3 +106,27 @@ streamlit run frontend/streamlit_app.py
 
 The app opens at `http://localhost:8501`.
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest                       # runs offline in a few seconds
+python -m pytest --cov=backend         # with coverage
+```
+
+The suite covers the Groq response parser (valid / fenced / chatty / invalid JSON, retry logic), keyword matching, semantic similarity, the scoring functions, JWT auth and the API routes. No model download or API key is needed because those pieces are replaced with fakes.
+
+## Offline evaluation
+
+`eval/eval_matching.py` compares a plain TF-IDF keyword baseline against MiniLM embeddings for ranking relevant resumes above irrelevant ones (ROC-AUC and top-1 accuracy):
+
+```bash
+python eval/eval_matching.py                  # bundled illustrative set
+python eval/eval_matching.py my_pairs.json    # your own labelled pairs
+```
+
+## Limitations
+
+- Grammar and location-privacy checks are not wired into the scoring pipeline yet; those components currently use default (no-penalty) values.
+- Scoring weights are hand-tuned heuristics, not learned from hiring outcomes.
+- Resumes are sent to the Groq API for extraction, so don't upload documents you can't share with a third-party LLM provider.
