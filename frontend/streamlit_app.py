@@ -1,3 +1,4 @@
+import html
 import streamlit as st
 import sys
 from pathlib import Path
@@ -92,11 +93,11 @@ with st.sidebar:
         st.caption(f"Signed in as **{st.session_state.user_email}**")
         if st.button("Sign out", use_container_width=True):
             supabase_client.sign_out()
-            for k in ("access_token", "refresh_token", "user_id", "user_email"):
+            for k in ("access_token", "refresh_token", "user_id", "user_email", "google_oauth_data"):
                 st.session_state[k] = None
             st.rerun()
     else:
-        # Signed-out state: tabs for sign-in vs sign-up + Google OAuth button.
+        # Signed-out state: persistent mode selector for sign-in vs sign-up + same-tab Google OAuth.
         if st.session_state.auth_error:
             st.error(st.session_state.auth_error)
             st.session_state.auth_error = None
@@ -104,9 +105,15 @@ with st.sidebar:
             st.info(st.session_state.auth_info)
             st.session_state.auth_info = None
 
-        tab_in, tab_up = st.tabs(["Sign in", "Sign up"])
+        auth_mode = st.radio(
+            "Authentication",
+            ["Sign in", "Sign up"],
+            horizontal=True,
+            label_visibility="collapsed",
+            key="auth_mode",
+        )
 
-        with tab_in:
+        if auth_mode == "Sign in":
             with st.form("signin_form", clear_on_submit=False):
                 email = st.text_input("Email", key="signin_email")
                 password = st.text_input("Password", type="password", key="signin_pw")
@@ -121,8 +128,7 @@ with st.sidebar:
                     st.session_state.user_id       = result["user_id"]
                     st.session_state.user_email    = result["email"]
                 st.rerun()
-
-        with tab_up:
+        else:
             with st.form("signup_form", clear_on_submit=False):
                 email_up = st.text_input("Email", key="signup_email")
                 password_up = st.text_input("Password (min 6 chars)", type="password", key="signup_pw")
@@ -145,14 +151,31 @@ with st.sidebar:
         st.markdown("<div style='text-align:center; margin: 8px 0; color:#94a3b8;'>or</div>",
                     unsafe_allow_html=True)
 
-        oauth = supabase_client.google_oauth_url()
+        if not st.session_state.get("google_oauth_data"):
+            st.session_state["google_oauth_data"] = supabase_client.google_oauth_url()
+        oauth = st.session_state["google_oauth_data"]
         if "error" in oauth:
             st.caption(f"Google sign-in unavailable: {oauth['error']}")
         else:
-            st.link_button(
-                "Continue with Google",
-                url=oauth["url"],
-                use_container_width=True,
+            safe_url = html.escape(oauth["url"], quote=True)
+            st.markdown(
+                f"""
+                <a href="{safe_url}" target="_top" style="
+                    display: block;
+                    width: 100%;
+                    text-align: center;
+                    padding: 0.45rem 0.75rem;
+                    border-radius: 0.5rem;
+                    border: 1px solid rgba(49, 51, 63, 0.2);
+                    background-color: #FFFFFF;
+                    color: #1E293B;
+                    text-decoration: none;
+                    font-weight: 500;
+                    font-size: 0.95rem;
+                    box-sizing: border-box;
+                ">Continue with Google</a>
+                """,
+                unsafe_allow_html=True,
             )
 
 # Main content area - render based on current view
