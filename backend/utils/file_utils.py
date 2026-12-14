@@ -4,17 +4,9 @@ import os
 from typing import Any, Callable, Dict, Optional, Tuple, TypeVar
 
 LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'logs')
-os.makedirs(LOG_DIR, exist_ok=True)
 
 logger = logging.getLogger('ats_resume_scorer')
 logger.setLevel(logging.INFO)
-
-# Simplified file handler - only basic logs
-file_handler = logging.FileHandler(os.path.join(LOG_DIR, "ats_scorer.log"))
-file_handler.setLevel(logging.INFO)
-file_handler.setFormatter(logging.Formatter(
-    '%(asctime)s - %(levelname)s - %(message)s'
-))
 
 # Simplified console handler
 console_handler = logging.StreamHandler(sys.stdout)
@@ -22,8 +14,18 @@ console_handler.setLevel(logging.INFO)
 console_handler.setFormatter(logging.Formatter('%(levelname)s: %(message)s'))
 
 if not logger.handlers:
-    logger.addHandler(file_handler)
     logger.addHandler(console_handler)
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        file_handler = logging.FileHandler(os.path.join(LOG_DIR, "ats_scorer.log"))
+        file_handler.setLevel(logging.INFO)
+        file_handler.setFormatter(logging.Formatter(
+            '%(asctime)s - %(levelname)s - %(message)s'
+        ))
+        logger.addHandler(file_handler)
+    except OSError:
+        # Read-only or non-writable container filesystem — stdout logging remains active.
+        pass
 
 class ATSBaseError(Exception):
     """Simple base class for ATS errors."""

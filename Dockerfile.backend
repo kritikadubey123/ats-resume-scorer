@@ -19,11 +19,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-backend.txt .
-RUN pip install --no-cache-dir -r requirements-backend.txt \
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r requirements-backend.txt \
     && python -m spacy download en_core_web_md \
     && python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
 
 COPY backend ./backend
+
+# Run safely as non-root user (compatible with Hugging Face Spaces & Docker)
+RUN useradd -m -u 1000 user && chown -R user:user /app
+USER user
 
 EXPOSE 8000
 
