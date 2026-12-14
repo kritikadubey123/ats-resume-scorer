@@ -1,4 +1,3 @@
-import html
 import streamlit as st
 import sys
 from pathlib import Path
@@ -157,25 +156,10 @@ with st.sidebar:
         if "error" in oauth:
             st.caption(f"Google sign-in unavailable: {oauth['error']}")
         else:
-            safe_url = html.escape(oauth["url"], quote=True)
-            st.markdown(
-                f"""
-                <a href="{safe_url}" target="_top" style="
-                    display: block;
-                    width: 100%;
-                    text-align: center;
-                    padding: 0.45rem 0.75rem;
-                    border-radius: 0.5rem;
-                    border: 1px solid rgba(49, 51, 63, 0.2);
-                    background-color: #FFFFFF;
-                    color: #1E293B;
-                    text-decoration: none;
-                    font-weight: 500;
-                    font-size: 0.95rem;
-                    box-sizing: border-box;
-                ">Continue with Google</a>
-                """,
-                unsafe_allow_html=True,
+            st.link_button(
+                "Continue with Google",
+                url=oauth["url"],
+                use_container_width=True,
             )
 
 # Main content area - render based on current view
