@@ -192,16 +192,16 @@ def analyze_issues(
         ]
         action_items_skills.append("Remove skills you cannot demonstrate with any project or experience")
         if len(unvalidated) > 5:
-            action_items_skills.append(f"({len(unvalidated) - 5} more unvalidated skills — review each one)")
+            action_items_skills.append(f"({len(unvalidated) - 5} more skills not assessed with any project — review each one)")
         detected.append(IssueDetail(
-            issue_title="Most Skills Lack Supporting Evidence",
+            issue_title="Many Listed Skills Not Tied to a Project",
             severity_level="Moderate",
             ats_impact="High",
             explanation=(
-                f"{pct_unsupported}% of your listed skills ({len(unvalidated)} out of "
-                f"{total_skills}) are not backed by any mention in your projects or "
-                "experience sections. Recruiters and ATS systems cross-reference "
-                "skills against actual work to verify credibility."
+                f"{pct_unsupported}% of your listed technical skills ({len(unvalidated)} out of "
+                f"{total_skills}) were not matched in your extracted project, experience, or "
+                "achievement bullets. Recruiters and ATS systems often cross-reference "
+                "skills against specific work."
             ),
             where_it_appears=f"These skills have no supporting context: {unsupported_list}",
             how_to_fix=(

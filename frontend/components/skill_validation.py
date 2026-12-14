@@ -18,13 +18,13 @@ def display_skill_validation(analysis: Dict[str, Any]) -> None:
 
     c1, c2, c3 = st.columns(3)
     c1.metric("Total Skills", total)
-    c2.metric("Validated", len(validated))
-    c3.metric("Validation %", f"{pct:.0f}%")
+    c2.metric("Matched in Projects/Exp", len(validated))
+    c3.metric("Match %", f"{pct:.0f}%")
 
     st.progress(min(max(pct / 100.0, 0.0), 1.0))
 
     if validated:
-        with st.expander(f"✅ Validated skills ({len(validated)})", expanded=False):
+        with st.expander(f"✅ Skills demonstrated in projects/experience ({len(validated)})", expanded=False):
             for entry in validated:
                 skill = entry.get("skill", "?")
                 projects = entry.get("projects", []) or []
@@ -35,7 +35,7 @@ def display_skill_validation(analysis: Dict[str, Any]) -> None:
                 st.markdown(f"- **{skill}**{sim_text} — demonstrated in: {project_text}")
 
     if unvalidated:
-        with st.expander(f"⚠️ Unvalidated skills ({len(unvalidated)})", expanded=False):
-            st.caption("These skills are listed but not tied to a project or experience bullet.")
+        with st.expander(f"ℹ️ Skills not assessed with any project ({len(unvalidated)})", expanded=False):
+            st.caption("These listed skills were not explicitly tied to a project, experience, or achievement bullet.")
             for skill in unvalidated:
-                st.markdown(f"- ❌ {skill}")
+                st.markdown(f"- {skill}")

@@ -108,6 +108,17 @@ def test_skill_validation_checks_achievements():
     assert out["validated_skills"][0]["projects"] == ["Achievements / Coding Profiles"]
 
 
+def test_skill_validation_bidirectional_aliases_boundaries_and_soft_skills():
+    projects = [{"title": "Web", "description": "Built REST API using Postgres, HTML, and JavaScript"}]
+    out = s.validate_skills_with_projects(
+        ["PostgreSQL", "HTML5", "REST APIs", "Java", "Leadership", "Communication"],
+        projects, [], _Emb(), threshold=2.0,
+    )
+    assert [v["skill"] for v in out["validated_skills"]] == ["PostgreSQL", "HTML5", "REST APIs"]
+    # 'Java' must not match 'JavaScript'; soft skills must not pollute unvalidated_skills
+    assert out["unvalidated_skills"] == ["Java"]
+
+
 def test_location_detection_flags_zip_codes(fake_nlp):
     res = s.detect_location_info("Lives at 12345 area", fake_nlp)
     assert res["privacy_risk"] == "high" and res["penalty_applied"] == 4.0

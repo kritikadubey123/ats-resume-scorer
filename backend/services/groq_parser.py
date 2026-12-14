@@ -74,7 +74,8 @@ RESUME_USER_PROMPT = """Extract the following from this resume and return as JSO
 
 Important instructions:
 - For duration_months, calculate the number of months between start_date and end_date. If end_date is "Present" or "Current", calculate from start_date to now.
-- For skills, extract ALL technical and soft skills mentioned anywhere in the resume.
+- For skills, extract concrete technical skills, programming languages, frameworks, libraries, databases, and tools mentioned in the resume. Do NOT include soft skills (e.g. Leadership, Communication, Problem Solving) or coding contest platforms (e.g. LeetCode, Codeforces) in skills; put those highlights in achievements instead.
+- For projects, always populate "technologies" with every tool, framework, library, and language used in that project (including any Tech Stack line).
 - For action_verbs, find verbs that start bullet points or describe achievements.
 - For keywords, extract noun phrases and technical terms relevant to ATS matching.
 - Return ONLY valid JSON. No markdown code fences, no explanation.

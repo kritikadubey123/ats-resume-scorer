@@ -179,15 +179,15 @@
         </div>
         <div class="stat-box stat-invalid">
             <div class="stat-number" style="color:#dc2626;">{{ unvalidated_skills | length }}</div>
-            <div class="stat-label">Need Evidence</div>
+            <div class="stat-label">Not Assessed in Projects</div>
         </div>
     </div>
 
     <!-- ── Validated Skills ── -->
     {% if validated_skills %}
-    <h2>Validated Skills</h2>
+    <h2>Skills Demonstrated in Projects / Experience</h2>
     <p style="font-size:13px; color:#64748b; margin-bottom:14px;">
-        These skills are supported by evidence in your projects or experience section.
+        These skills are supported by evidence in your projects, experience, or achievement sections.
     </p>
     {% for item in validated_skills %}
     <div class="validated-skill">
@@ -204,13 +204,12 @@
     {% endfor %}
     {% endif %}
 
-    <!-- ── Unvalidated Skills ── -->
+    <!-- ── Skills Not Assessed With Any Project ── -->
     {% if unvalidated_skills %}
-    <h2>Unvalidated Skills (Need Evidence)</h2>
+    <h2>Skills Not Assessed With Any Project</h2>
     <p style="font-size:13px; color:#64748b; margin-bottom:14px;">
-        These skills appear in your Skills section but have no supporting context
-        in your projects or experience. Recruiters and ATS systems cross-reference
-        claimed skills against actual work.
+        These skills appear in your Skills section without an explicit mention in your
+        extracted project, experience, or achievement bullets.
     </p>
     <div class="unvalidated-grid">
         {% for skill in unvalidated_skills %}

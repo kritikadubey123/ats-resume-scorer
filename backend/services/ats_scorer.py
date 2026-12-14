@@ -103,16 +103,53 @@ def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTran
         log_warning(f"Similarity error for '{skill}': {e}", context='ats_scorer')
         return 0.0
 
+_ALIAS_GROUPS = [
+    {'postgresql', 'postgres', 'psql'},
+    {'tailwindcss', 'tailwind', 'tailwind css'},
+    {'next.js', 'nextjs', 'next'},
+    {'node.js', 'nodejs'},
+    {'express.js', 'expressjs', 'express'},
+    {'react.js', 'reactjs', 'react'},
+    {'vue.js', 'vuejs', 'vue'},
+    {'scikit-learn', 'sklearn', 'scikit learn'},
+    {'sentence-transformers', 'sentence transformers'},
+    {'html5', 'html'},
+    {'css3', 'css'},
+    {'rest apis', 'rest api', 'restful api', 'restful apis', 'restful'},
+    {'javascript', 'js', 'es6', 'es6+'},
+    {'typescript', 'ts'},
+    {'c++', 'cpp'},
+    {'sqlite', 'sqlite3'},
+    {'data structures & algorithms', 'data structures and algorithms', 'dsa'},
+    {'object-oriented programming', 'object oriented programming', 'oop'},
+    {'docker compose', 'docker-compose'},
+    {'github actions', 'github-actions'},
+]
+
+_ALIAS_MAP: Dict[str, set] = {}
+for _group in _ALIAS_GROUPS:
+    for _term in _group:
+        _ALIAS_MAP[_term] = _group
+
+# Soft skills / generic traits cannot be reliably verified against project bullets.
+_SOFT_SKILLS = {
+    'leadership', 'communication', 'teamwork', 'team coordination',
+    'problem solving', 'problem-solving', 'time management',
+    'critical thinking', 'collaboration', 'adaptability',
+    'interpersonal skills', 'work ethic', 'event management',
+}
+
+
 def _skill_variants(skill: str) -> List[str]:
     """Generate lowercase/alias/parenthetical variants for matching a skill in text."""
     raw = (skill or '').strip().lower()
     if not raw:
         return []
 
-    variants = [raw]
+    seeds = [raw]
     norm = normalize_skill(raw)
-    if norm and norm not in variants:
-        variants.append(norm)
+    if norm and norm not in seeds:
+        seeds.append(norm)
 
     # Handle grouped labels like "LLM APIs (Groq, Gemini)" -> "llm apis", "groq", "gemini"
     paren_match = re.match(r'^([^()]+)\(([^()]+)\)\s*$', raw)
@@ -120,13 +157,31 @@ def _skill_variants(skill: str) -> List[str]:
         base = paren_match.group(1).strip()
         inner = paren_match.group(2)
         for part in [base, *(p.strip() for p in re.split(r'[,/]', inner))]:
-            if len(part) >= 2 and part not in variants:
-                variants.append(part)
+            if len(part) >= 2 and part not in seeds:
+                seeds.append(part)
                 part_norm = normalize_skill(part)
-                if len(part_norm) >= 2 and part_norm not in variants:
-                    variants.append(part_norm)
+                if len(part_norm) >= 2 and part_norm not in seeds:
+                    seeds.append(part_norm)
+
+    variants: List[str] = []
+    for s in seeds:
+        if s not in variants:
+            variants.append(s)
+        for alias in _ALIAS_MAP.get(s, ()):
+            if alias not in variants:
+                variants.append(alias)
+        # Also allow punctuation-collapsed match like "next.js" -> "nextjs"
+        compact = re.sub(r'[.\-_]+', ' ', s).strip()
+        if len(compact) >= 2 and compact not in variants:
+            variants.append(compact)
 
     return variants
+
+
+def _variant_in_text(variant: str, text_lower: str) -> bool:
+    """Boundary-aware match so 'java' won't match 'javascript' and 'git' won't match 'digital'."""
+    pattern = rf'(?<![a-z0-9]){re.escape(variant)}(?![a-z0-9])'
+    return re.search(pattern, text_lower) is not None
 
 
 def _skill_matches(skill: str, text: str, embedder: SentenceTransformer, threshold: float) -> Tuple[bool, float]:
@@ -134,9 +189,9 @@ def _skill_matches(skill: str, text: str, embedder: SentenceTransformer, thresho
     if not text_lower:
         return False, 0.0
 
-    # Fast literal / alias / parenthetical check
+    # Fast literal / alias / parenthetical check with token boundaries
     for variant in _skill_variants(skill):
-        if variant in text_lower:
+        if _variant_in_text(variant, text_lower):
             return True, 1.0
 
     # Slow semantic similarity check using sentence embeddings
@@ -152,8 +207,12 @@ def validate_skills_with_projects(
     threshold: float = 0.6,
     achievements: Optional[List[str]] = None,
 ) -> Dict:
-    
-    if not skills:
+    assessable_skills = [
+        s for s in (skills or [])
+        if s and s.strip().lower() not in _SOFT_SKILLS
+    ]
+
+    if not assessable_skills:
         return {
             'validated_skills':      [],
             'unvalidated_skills':    [],
@@ -178,7 +237,7 @@ def validate_skills_with_projects(
     unvalidated_skills    = []
     skill_project_mapping = {}
 
-    for skill in skills:
+    for skill in assessable_skills:
         matching_projects = []
         max_similarity    = 0.0
 
@@ -210,7 +269,7 @@ def validate_skills_with_projects(
             unvalidated_skills.append(skill)
             skill_project_mapping[skill] = []
 
-    validation_percentage = len(validated_skills) / len(skills)
+    validation_percentage = len(validated_skills) / len(assessable_skills)
     validation_score      = validation_percentage * 15.0
 
     return {
