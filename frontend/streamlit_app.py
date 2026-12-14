@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 # Configure page
 st.set_page_config(
     page_title="ATS Resume Scorer",
-    page_icon="🎯",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -66,24 +65,24 @@ if 'current_view' not in st.session_state:
 with st.sidebar:
     st.markdown("## Navigation")
     
-    if st.button("🏠 Home", use_container_width=True):
+    if st.button("Home", use_container_width=True):
         st.session_state.current_view = 'landing'
         st.rerun()
     
-    if st.button("🎯 ATS Scorer", use_container_width=True):
+    if st.button("ATS Scorer", use_container_width=True):
         st.session_state.current_view = 'scorer'
         st.rerun()
     
-    if st.button("📊 History", use_container_width=True):
+    if st.button("History", use_container_width=True):
         st.session_state.current_view = 'history'
         st.rerun()
     
-    if st.button("📚 Resources", use_container_width=True):
+    if st.button("Resources", use_container_width=True):
         st.session_state.current_view = 'resources'
         st.rerun()
     
     st.markdown("---")
-    st.markdown("### 👤 Account")
+    st.markdown("### Account")
 
     from frontend.services import supabase_client
 

@@ -17,7 +17,7 @@ def _group_by_severity(issues: List[Dict[str, Any]]) -> Dict[str, List[Dict[str,
 
 
 def _render_issue(issue: Dict[str, Any]) -> None:
-    icon, text_color, bg_color = get_severity_style(issue.get("severity_level"))
+    badge, text_color, bg_color = get_severity_style(issue.get("severity_level"))
     title = issue.get("issue_title", "Untitled issue")
     impact = issue.get("ats_impact", "")
     explanation = issue.get("explanation", "")
@@ -30,8 +30,10 @@ def _render_issue(issue: Dict[str, Any]) -> None:
         f"""
         <div style="border-left:4px solid {text_color}; background-color:{bg_color};
                     padding:0.75rem 1rem; border-radius:6px; margin-bottom:0.5rem;">
-            <strong style="color:{text_color};">{icon} {title}</strong>
-            <span style="color:#666; margin-left:0.5rem; font-size:0.85rem;">{impact}</span>
+            <span style="font-size:0.72rem; font-weight:700; color:{text_color};
+                         letter-spacing:0.04em; margin-right:0.5rem;">[{badge}]</span>
+            <strong style="color:#0f172a;">{title}</strong>
+            <span style="color:#64748b; margin-left:0.5rem; font-size:0.85rem;">{impact}</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -58,7 +60,7 @@ def display_detailed_feedback(analysis: Dict[str, Any]) -> None:
     if not issues:
         return  # backend produced no per-issue feedback this run
 
-    st.markdown("### 🔍 Detailed Feedback")
+    st.markdown("### Detailed Feedback")
     st.caption(f"{len(issues)} issue(s) flagged — grouped by severity.")
 
     grouped = _group_by_severity(issues)

@@ -4,33 +4,33 @@ from typing import Tuple
 def get_score_color(score: float) -> Tuple[str, str]:
     """Return (text_color, background_color) for a 0–100 score."""
     if score >= 80:
-        return "#2e7d32", "#e8f5e9"  # green
+        return "#15803d", "#f0fdf4"  # green
     if score >= 60:
-        return "#f57c00", "#fff3e0"  # orange
-    return "#c62828", "#ffebee"      # red
+        return "#b45309", "#fffbeb"  # amber
+    return "#b91c1c", "#fef2f2"      # red
 
 
 def get_score_emoji(score: float) -> str:
-    """Emoji that matches the score band — used in headlines."""
+    """Return a clean band label for the overall score card."""
     if score >= 90:
-        return "🌟"
+        return "EXCELLENT"
     if score >= 80:
-        return "✅"
+        return "STRONG"
     if score >= 70:
-        return "👍"
+        return "GOOD"
     if score >= 60:
-        return "⚠️"
-    return "🔴"
+        return "FAIR"
+    return "NEEDS WORK"
 
 
 def get_severity_style(severity: str) -> Tuple[str, str, str]:
     """
-    Return (icon, text_color, background_color) for an IssueDetail severity.
+    Return (badge_label, text_color, background_color) for an IssueDetail severity.
     Matches the values the backend emits in `detailed_feedback[].severity_level`.
     """
     level = (severity or "").lower()
     if level in ("critical", "high"):
-        return "🔴", "#c62828", "#ffebee"
+        return level.upper(), "#b91c1c", "#fef2f2"
     if level == "medium":
-        return "🟡", "#f57c00", "#fff3e0"
-    return "🟢", "#2e7d32", "#e8f5e9"
+        return "MEDIUM", "#b45309", "#fffbeb"
+    return "LOW", "#15803d", "#f0fdf4"

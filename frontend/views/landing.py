@@ -26,7 +26,7 @@ def render():
     # Hero Section
     st.markdown("""
     <div class="main-header">
-        <h1>🎯 ATS Resume Scorer</h1>
+        <h1>ATS Resume Scorer</h1>
         <h3>Optimize Your Resume for Applicant Tracking Systems</h3>
         <p>Get instant feedback on your resume's ATS compatibility with AI-powered analysis</p>
     </div>
@@ -35,20 +35,20 @@ def render():
     # Call-to-Action Button
     col1, col2, col3 = st.columns([1, 2, 1])
     with col2:
-        if st.button("🚀 Start Analyzing Your Resume", use_container_width=True, type="primary"):
+        if st.button("Start Analyzing Your Resume", use_container_width=True, type="primary"):
             st.session_state.current_view = 'scorer'
             st.rerun()
     
     st.markdown("---")
     
     # Features Overview
-    st.markdown("## ✨ Key Features")
+    st.markdown("## Key Features")
     
     col1, col2, col3 = st.columns(3)
     
     with col1:
         st.markdown("""
-        ### 📊 Comprehensive Scoring
+        ### Comprehensive Scoring
         Get detailed scores across 5 key dimensions:
         - Formatting (20%)
         - Keywords & Skills (25%)
@@ -59,41 +59,41 @@ def render():
     
     with col2:
         st.markdown("""
-        ### 🔍 Skill Validation
-        Verify that your claimed skills are demonstrated in your projects and experience using AI-powered semantic analysis.
+        ### Skill Validation
+        Verify that your claimed skills are demonstrated in your projects, experience, and achievements using semantic analysis.
         
-        **No more empty claims!**
+        **Evidence-backed resume review**
         """)
     
     with col3:
         st.markdown("""
-        ### 🔒 Privacy First
-        All analysis runs locally with no external API calls. Your resume data never leaves your system.
+        ### Secure & Private
+        Authenticated with Supabase JWTs over HTTPS—your saved analyses and reports remain tied strictly to your account.
         
-        **100% Private & Secure**
+        **Account-scoped history**
         """)
     
     st.markdown("---")
     
     # How It Works
-    st.markdown("## 🚀 How It Works")
+    st.markdown("## How It Works")
     
     col1, col2, col3 = st.columns(3)
     
     with col1:
         st.markdown("""
-        #### 1️⃣ Upload Your Resume
+        #### 1. Upload Your Resume
         Support for PDF, DOC, and DOCX formats
         """)
     
     with col2:
         st.markdown("""
-        #### 2️⃣ AI Analysis
-        Our local AI models analyze your resume across multiple dimensions
+        #### 2. AI & Semantic Analysis
+        NLP and LLM models evaluate structure, keywords, and job-description alignment
         """)
     
     with col3:
         st.markdown("""
-        #### 3️⃣ Get Actionable Feedback
-        Receive detailed recommendations to improve your resume
+        #### 3. Get Actionable Feedback
+        Receive prioritized recommendations and export a PDF report
         """)
