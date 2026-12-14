@@ -1,3 +1,4 @@
+import os
 from typing import Any, Dict, List
 
 import requests
@@ -7,11 +8,22 @@ import streamlit as st
 DEFAULT_BACKEND_URL = "http://localhost:8000"
 
 
-def _backend_url() -> str:
+def get_backend_url() -> str:
+    """Resolve backend URL from BACKEND_URL env var, st.secrets, or localhost default."""
+    env_url = os.getenv("BACKEND_URL", "").strip()
+    if env_url:
+        return env_url.rstrip("/")
     try:
-        return st.secrets["backend"]["url"]
-    except (KeyError, FileNotFoundError):
-        return DEFAULT_BACKEND_URL
+        secret_url = str(st.secrets["backend"]["url"]).strip()
+        if secret_url:
+            return secret_url.rstrip("/")
+    except Exception:
+        pass
+    return DEFAULT_BACKEND_URL
+
+
+def _backend_url() -> str:
+    return get_backend_url()
 
 
 def _auth_headers(access_token: str) -> Dict[str, str]:

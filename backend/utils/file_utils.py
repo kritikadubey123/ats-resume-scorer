@@ -18,7 +18,7 @@ file_handler.setFormatter(logging.Formatter(
 
 # Simplified console handler
 console_handler = logging.StreamHandler(sys.stdout)
-console_handler.setLevel(logging.WARNING)
+console_handler.setLevel(logging.INFO)
 console_handler.setFormatter(logging.Formatter('%(levelname)s: %(message)s'))
 
 if not logger.handlers:

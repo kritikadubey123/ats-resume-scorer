@@ -132,8 +132,8 @@ async def health_check(request: Request):
     """Health check — confirms models are loaded and the API is ready."""
     return {
         'status':          'healthy',
-        'nlp_loaded':      request.app.state.nlp is not None,
-        'embedder_loaded': request.app.state.embedder is not None,
+        'nlp_loaded':      getattr(request.app.state, 'nlp', None) is not None,
+        'embedder_loaded': getattr(request.app.state, 'embedder', None) is not None,
     }
 
 @router.get('/history')

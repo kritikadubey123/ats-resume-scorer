@@ -125,6 +125,34 @@ python eval/eval_matching.py                  # bundled illustrative set
 python eval/eval_matching.py my_pairs.json    # your own labelled pairs
 ```
 
+## Deployment
+
+### Option 1: Docker Compose (local or VPS)
+
+Ensure `.env` is filled in from `.env.example`, then build and run both services:
+
+```bash
+docker compose up --build -d
+```
+
+- Frontend: `http://localhost:8501`
+- Backend: `http://localhost:8000` (health check at `/api/v1/health`)
+
+### Option 2: Render Blueprint (`render.yaml`)
+
+1. Push the repository to GitHub.
+2. In Render, choose **New + -> Blueprint** and select the repo (`render.yaml` defines both `ats-resume-backend` and `ats-resume-frontend`).
+3. Fill in the prompted environment variables (`GROQ_API_KEY`, `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_JWT_SECRET`, `BACKEND_URL`, `FRONTEND_URL`, `ALLOWED_ORIGINS`, `AUTH_REDIRECT_URL`).
+
+### Option 3: Streamlit Community Cloud (frontend) + Docker host (backend)
+
+1. Deploy the backend using `Dockerfile.backend` (Render, Railway, Fly.io, or Cloud Run) with `GROQ_API_KEY`, `SUPABASE_*`, and `ALLOWED_ORIGINS=<your-streamlit-url>`.
+2. Deploy `frontend/streamlit_app.py` on Streamlit Community Cloud using `requirements-frontend.txt` (or `requirements.txt`), and paste `frontend/.streamlit/secrets.toml.example` into **App Settings -> Secrets** with your live backend URL and Supabase keys.
+
+### Supabase OAuth checklist (for production)
+
+If using Google sign-in, add your deployed frontend URL (e.g. `https://your-app.example.com`) to **Supabase -> Authentication -> URL Configuration -> Redirect URLs** and set `AUTH_REDIRECT_URL` to match.
+
 ## Limitations
 
 - Grammar and location-privacy checks are not wired into the scoring pipeline yet; those components currently use default (no-penalty) values.

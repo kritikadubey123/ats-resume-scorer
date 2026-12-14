@@ -20,11 +20,14 @@ APP_VERSION='1.0.0'
 APP_DESCRIPTION='analyse resumes against job description using nlp + ml'
 
 # Browsers send the Origin header WITHOUT a trailing slash, so entries must not end in '/'.
-# Extra origins can be added with a comma-separated ALLOWED_ORIGINS env var.
-ALLOWED_ORIGINS = [
+# Extra origins can be added with ALLOWED_ORIGINS (comma-separated) or FRONTEND_URL.
+_raw_origins = [
     'https://appapppy-ktwxupi73vqhjzweksze9d.streamlit.app',
     'http://localhost:8501',
-] + [o.strip().rstrip('/') for o in os.getenv('ALLOWED_ORIGINS', '').split(',') if o.strip()]
+    *(o.strip() for o in os.getenv('ALLOWED_ORIGINS', '').split(',') if o.strip()),
+    os.getenv('FRONTEND_URL', '').strip(),
+]
+ALLOWED_ORIGINS = list(dict.fromkeys(o.rstrip('/') for o in _raw_origins if o.strip()))
 
 #file 
 MAX_FILE_SIZE_MB=5
