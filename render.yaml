@@ -3,7 +3,7 @@ services:
     name: ats-resume-backend
     runtime: docker
     dockerfilePath: ./Dockerfile.backend
-    plan: standard
+    plan: free
     healthCheckPath: /api/v1/health
     envVars:
       - key: GROQ_API_KEY
@@ -25,7 +25,7 @@ services:
     name: ats-resume-frontend
     runtime: docker
     dockerfilePath: ./Dockerfile.frontend
-    plan: starter
+    plan: free
     envVars:
       - key: BACKEND_URL
         sync: false
