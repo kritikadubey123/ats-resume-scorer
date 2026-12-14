@@ -72,17 +72,31 @@ def detect_location_info(text: str, nlp: spacy.Language) -> Dict:
         'penalty_applied':    penalty,
     }
 
+class _CachedEmbedder:
+    """Cache encode() calls within one analysis so each skill/section is encoded at most once."""
+
+    def __init__(self, embedder: SentenceTransformer):
+        self._embedder = embedder
+        self._cache: Dict[str, np.ndarray] = {}
+
+    def encode(self, text: str, convert_to_tensor: bool = False):
+        if text not in self._cache:
+            self._cache[text] = self._embedder.encode(text, convert_to_tensor=convert_to_tensor)
+        return self._cache[text]
+
+
 def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTransformer) -> float:
     #similarity = (A · B) / (|A| × |B|)
     if not skill or not text:
         return 0.0
     try:
-        skill_vec  = embedder.encode(skill, convert_to_tensor=False)
-        text_vec   = embedder.encode(text,  convert_to_tensor=False)
+        skill_vec = embedder.encode(skill, convert_to_tensor=False)
+        text_vec  = embedder.encode(text,  convert_to_tensor=False)
 
-        similarity = np.dot(skill_vec, text_vec) / (
-            np.linalg.norm(skill_vec) * np.linalg.norm(text_vec)
-        )
+        denom = np.linalg.norm(skill_vec) * np.linalg.norm(text_vec)
+        if denom == 0:
+            return 0.0
+        similarity = np.dot(skill_vec, text_vec) / denom
 
         return float(max(0.0, min(1.0, similarity)))
     except Exception as e:
@@ -123,6 +137,8 @@ def validate_skills_with_projects(
         if isinstance(e, dict)
     ).strip()
 
+    cached_embedder = _CachedEmbedder(embedder)
+
     validated_skills      = []
     unvalidated_skills    = []
     skill_project_mapping = {}
@@ -133,14 +149,14 @@ def validate_skills_with_projects(
 
         for project in projects:
             project_text = f"{project.get('title', '')} {project.get('description', '')}"
-            matched, sim = _skill_matches(skill, project_text, embedder, threshold)
+            matched, sim = _skill_matches(skill, project_text, cached_embedder, threshold)
             max_similarity = max(max_similarity, sim)
 
             if matched:
                 matching_projects.append(project.get('title', 'Untitled Project'))
 
         if experience_text:
-            matched, sim = _skill_matches(skill, experience_text, embedder, threshold)
+            matched, sim = _skill_matches(skill, experience_text, cached_embedder, threshold)
             max_similarity = max(max_similarity, sim)
             if matched and 'Experience Section' not in matching_projects:
                 matching_projects.append('Experience Section')
