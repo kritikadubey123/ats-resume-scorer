@@ -5,15 +5,7 @@ from frontend.services import api_client
 
 
 def _show_backend_error(exc: Exception) -> None:
-    if isinstance(exc, requests.ConnectionError):
-        st.error(
-            f"Could not reach the backend at `{api_client.get_backend_url()}`. "
-            "Check that the backend service is running and `BACKEND_URL` is configured."
-        )
-    elif isinstance(exc, requests.HTTPError) and exc.response is not None:
-        st.error(f"Backend returned {exc.response.status_code}: {exc.response.text}")
-    else:
-        st.error(f"Unexpected error: {exc}")
+    st.error(api_client.format_backend_error(exc))
 
 
 def render() -> None:
