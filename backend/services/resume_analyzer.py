@@ -44,6 +44,7 @@ def analyze_full_resume(
         projects=projects,
         experience_entries=parsed_resume.get('experience', []),
         embedder=embedder,
+        achievements=parsed_resume.get('achievements', []),
     )
 
     jd_comparison_result = None

@@ -90,6 +90,24 @@ def test_skill_validation_score_is_proportional():
     assert out["validation_score"] == 7.5
 
 
+def test_skill_validation_checks_project_technologies_and_aliases():
+    projects = [{"title": "ATS", "description": "Built web app with Groq", "technologies": ["Tailwind", "SQLite"]}]
+    out = s.validate_skills_with_projects(
+        ["TailwindCSS", "SQLite", "LLM APIs (Groq, Gemini)"], projects, [], _Emb(), threshold=2.0
+    )
+    validated = [v["skill"] for v in out["validated_skills"]]
+    assert validated == ["TailwindCSS", "SQLite", "LLM APIs (Groq, Gemini)"]
+
+
+def test_skill_validation_checks_achievements():
+    out = s.validate_skills_with_projects(
+        ["C++"], [], [], _Emb(), threshold=2.0,
+        achievements=["Solved 500+ LeetCode and Codeforces problems in C++"],
+    )
+    assert [v["skill"] for v in out["validated_skills"]] == ["C++"]
+    assert out["validated_skills"][0]["projects"] == ["Achievements / Coding Profiles"]
+
+
 def test_location_detection_flags_zip_codes(fake_nlp):
     res = s.detect_location_info("Lives at 12345 area", fake_nlp)
     assert res["privacy_risk"] == "high" and res["penalty_applied"] == 4.0

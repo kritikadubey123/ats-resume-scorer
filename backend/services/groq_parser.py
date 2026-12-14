@@ -60,6 +60,7 @@ RESUME_USER_PROMPT = """Extract the following from this resume and return as JSO
     }}
   ],
   "certifications": ["list of certifications"],
+  "achievements": ["notable achievements, awards, coding profiles, or competitive programming highlights"],
   "projects": [
     {{
       "title": "project name",
@@ -225,6 +226,7 @@ def _validate_resume_result(result: dict) -> dict:
         "experience": [],
         "education": [],
         "certifications": [],
+        "achievements": [],
         "projects": [],
         "action_verbs": [],
         "keywords": [],

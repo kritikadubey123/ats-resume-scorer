@@ -6,7 +6,7 @@ from typing import Dict, List, Optional, Tuple
 
 from backend.utils.file_utils import log_warning
 from backend.core.config import SENTENCE_TRANSFORMER_MODEL
-from backend.utils.matching import fuzzy_match_keywords
+from backend.utils.matching import fuzzy_match_keywords, normalize_skill
 
 ZIP_CODE_PATTERN = r'\b\d{5}(?:-\d{4})?\b'
 
@@ -103,13 +103,43 @@ def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTran
         log_warning(f"Similarity error for '{skill}': {e}", context='ats_scorer')
         return 0.0
 
-def _skill_matches(skill: str, text: str, embedder: SentenceTransformer, threshold: float) -> Tuple[bool, float]:
+def _skill_variants(skill: str) -> List[str]:
+    """Generate lowercase/alias/parenthetical variants for matching a skill in text."""
+    raw = (skill or '').strip().lower()
+    if not raw:
+        return []
 
-    #fast, o(n) directly check if skill is a substring of the text (case-insensitive)
-    if skill.lower() in text.lower():
-        return True, 1.0
-    
-    #slow, semantic similarity check using sentence embeddings
+    variants = [raw]
+    norm = normalize_skill(raw)
+    if norm and norm not in variants:
+        variants.append(norm)
+
+    # Handle grouped labels like "LLM APIs (Groq, Gemini)" -> "llm apis", "groq", "gemini"
+    paren_match = re.match(r'^([^()]+)\(([^()]+)\)\s*$', raw)
+    if paren_match:
+        base = paren_match.group(1).strip()
+        inner = paren_match.group(2)
+        for part in [base, *(p.strip() for p in re.split(r'[,/]', inner))]:
+            if len(part) >= 2 and part not in variants:
+                variants.append(part)
+                part_norm = normalize_skill(part)
+                if len(part_norm) >= 2 and part_norm not in variants:
+                    variants.append(part_norm)
+
+    return variants
+
+
+def _skill_matches(skill: str, text: str, embedder: SentenceTransformer, threshold: float) -> Tuple[bool, float]:
+    text_lower = (text or '').lower()
+    if not text_lower:
+        return False, 0.0
+
+    # Fast literal / alias / parenthetical check
+    for variant in _skill_variants(skill):
+        if variant in text_lower:
+            return True, 1.0
+
+    # Slow semantic similarity check using sentence embeddings
     sim = _calculate_semantic_similarity(skill, text, embedder)
     return sim >= threshold, sim
 
@@ -120,6 +150,7 @@ def validate_skills_with_projects(
     experience_entries: List[Dict],
     embedder: SentenceTransformer,
     threshold: float = 0.6,
+    achievements: Optional[List[str]] = None,
 ) -> Dict:
     
     if not skills:
@@ -137,6 +168,10 @@ def validate_skills_with_projects(
         if isinstance(e, dict)
     ).strip()
 
+    achievements_text = ' '.join(
+        str(a) for a in (achievements or []) if a
+    ).strip()
+
     cached_embedder = _CachedEmbedder(embedder)
 
     validated_skills      = []
@@ -148,7 +183,8 @@ def validate_skills_with_projects(
         max_similarity    = 0.0
 
         for project in projects:
-            project_text = f"{project.get('title', '')} {project.get('description', '')}"
+            techs = ' '.join(str(t) for t in (project.get('technologies') or []) if t)
+            project_text = f"{project.get('title', '')} {project.get('description', '')} {techs}".strip()
             matched, sim = _skill_matches(skill, project_text, cached_embedder, threshold)
             max_similarity = max(max_similarity, sim)
 
@@ -160,6 +196,12 @@ def validate_skills_with_projects(
             max_similarity = max(max_similarity, sim)
             if matched and 'Experience Section' not in matching_projects:
                 matching_projects.append('Experience Section')
+
+        if achievements_text:
+            matched, sim = _skill_matches(skill, achievements_text, cached_embedder, threshold)
+            max_similarity = max(max_similarity, sim)
+            if matched and 'Achievements / Coding Profiles' not in matching_projects:
+                matching_projects.append('Achievements / Coding Profiles')
 
         if matching_projects:
             validated_skills.append({'skill': skill, 'projects': matching_projects, 'similarity': max_similarity})
